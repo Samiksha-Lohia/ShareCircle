@@ -1,7 +1,7 @@
 export default function Card({ className = '', children, ...props }) {
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-200 shadow-xs ${className}`}
+      className={`bg-surface rounded-2xl border border-border ${className}`}
       {...props}
     >
       {children}

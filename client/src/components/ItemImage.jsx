@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { Package } from 'lucide-react';
 
-export default function ItemImage({ src, alt, className = 'w-full h-40 object-cover' }) {
+export default function ItemImage({ src, alt, className = 'w-full h-44 object-cover' }) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
     return (
       <div
-        className={`bg-gray-100 border-b border-gray-200 flex items-center justify-center text-xs text-gray-400 ${className}`}
+        className={`bg-stone-100 flex flex-col items-center justify-center gap-1.5 text-stone-400 ${className}`}
       >
-        No photo
+        <Package className="w-7 h-7" aria-hidden="true" />
+        <span className="text-xs font-medium">No photo</span>
       </div>
     );
   }
@@ -18,7 +20,7 @@ export default function ItemImage({ src, alt, className = 'w-full h-40 object-co
       src={src}
       alt={alt}
       onError={() => setFailed(true)}
-      className={className}
+      className={`bg-stone-100 ${className}`}
     />
   );
 }

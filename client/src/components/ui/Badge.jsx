@@ -1,10 +1,32 @@
+import {
+  AlertTriangle,
+  Ban,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  PackageCheck,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+
 const TONES = {
-  amber: 'bg-amber-50 text-amber-800 border-amber-200',
-  blue: 'bg-blue-50 text-blue-800 border-blue-200',
-  purple: 'bg-purple-50 text-purple-800 border-purple-200',
-  green: 'bg-green-50 text-green-800 border-green-200',
-  red: 'bg-red-50 text-red-800 border-red-200',
-  gray: 'bg-gray-100 text-gray-700 border-gray-300',
+  amber: 'bg-amber-50 text-amber-900 border-amber-200',
+  blue: 'bg-sky-50 text-sky-900 border-sky-200',
+  purple: 'bg-violet-50 text-violet-900 border-violet-200',
+  green: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  red: 'bg-red-50 text-red-900 border-red-200',
+  teal: 'bg-primary-soft text-primary border-teal-200',
+  gray: 'bg-stone-100 text-stone-700 border-stone-300',
+};
+
+const TONE_ICONS = {
+  amber: Clock,
+  blue: CalendarClock,
+  purple: PackageCheck,
+  green: CheckCircle2,
+  red: AlertTriangle,
+  teal: Sparkles,
+  gray: Ban,
 };
 
 export function getStatusTone(status, isOverdue = false) {
@@ -47,12 +69,25 @@ export function getAvailabilityTone(state) {
   }
 }
 
-export default function Badge({ tone = 'gray', className = '', children }) {
+export default function Badge({
+  tone = 'gray',
+  icon: CustomIcon,
+  showIcon = true,
+  className = '',
+  children,
+}) {
+  const Icon =
+    CustomIcon ||
+    (tone === 'gray' && typeof children === 'string' && children.includes('REJECTED')
+      ? XCircle
+      : TONE_ICONS[tone] || Clock);
+
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-medium shrink-0 ${TONES[tone] || TONES.gray} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium shrink-0 ${TONES[tone] || TONES.gray} ${className}`}
     >
-      {children}
+      {showIcon && <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+      <span>{children}</span>
     </span>
   );
 }

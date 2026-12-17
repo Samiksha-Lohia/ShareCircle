@@ -252,7 +252,7 @@ erDiagram
 | :--- | :--- | :--- |
 | **Frontend** | React 19 + Vite 6 | Fast SPA with Vite `/api` proxy to port `5000` |
 | **Routing & HTTP** | React Router 7 + Axios | Client-side protected routes and `withCredentials` API calls |
-| **Styling** | Tailwind CSS 4 (`@tailwindcss/vite`) | Utility-first responsive UI with reusable `Button`, `Card`, `Badge`, `Modal` |
+| **Styling & Icons** | Tailwind CSS 4 + `lucide-react` | Custom `@theme` design tokens (`#0F766E` teal, `#FAF8F4` warm off-white, Bricolage Grotesque & Inter) and crisp SVG icons |
 | **Backend** | Node.js + Express 4 | REST API with thin routes, service layer, and centralized error handling |
 | **Database** | MongoDB + Mongoose 8 | Schema validation, partial unique indexes, and atomic `findOneAndUpdate` |
 | **Auth** | `jsonwebtoken` + `bcryptjs` | Password hashing and JWT stored in `httpOnly` cookies |
@@ -273,9 +273,9 @@ erDiagram
 │   └── src/
 │       ├── api/client.js         # Axios instance & error extractor
 │       ├── components/
-│       │   ├── ui/               # Badge, Button, Card, EmptyState, Modal, Skeleton
+│       │   ├── ui/               # Avatar, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Skeleton, Textarea
 │       │   ├── ItemImage.jsx     # Image with broken/missing placeholder
-│       │   ├── Navbar.jsx        # Responsive navbar with Kit count badge
+│       │   ├── Navbar.jsx        # Desktop header + mobile bottom tab bar + Kit badge
 │       │   └── ProtectedRoute.jsx
 │       ├── context/              # AuthContext, CartContext, ToastContext
 │       ├── pages/                # Browse, Dashboard, ItemDetail, ItemForm, Kit, Login, Profile, Signup

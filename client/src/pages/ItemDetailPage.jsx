@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  Clock,
+  Edit3,
+  MapPin,
+  Plus,
+  ShieldCheck,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import api, { getErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
@@ -9,6 +21,9 @@ import ItemImage from '../components/ItemImage.jsx';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Badge, { getAvailabilityTone } from '../components/ui/Badge.jsx';
+import Avatar from '../components/ui/Avatar.jsx';
+import Input from '../components/ui/Input.jsx';
+import Textarea from '../components/ui/Textarea.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { ListSkeleton } from '../components/ui/Skeleton.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -171,21 +186,28 @@ export default function ItemDetailPage() {
   const availState = item.availability?.state || 'FREE';
 
   return (
-    <div className="space-y-4">
-      <Link to="/browse" className="inline-block text-sm text-teal-700 font-medium hover:underline">
-        &larr; Back to Browse
+    <div className="space-y-5 pb-20 md:pb-0">
+      <Link
+        to="/browse"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+        <span>Back to Browse</span>
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Card className="lg:col-span-2 overflow-hidden">
-          <ItemImage src={item.imageUrl} alt={item.name} className="w-full h-64 sm:h-80 object-cover" />
-          <div className="p-6 space-y-4">
+          <div className="aspect-[4/3] w-full overflow-hidden">
+            <ItemImage src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+          </div>
+          <div className="p-6 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{item.name}</h1>
-                <p className="text-sm text-gray-600 mt-1">
-                  {item.category} &middot; Condition: {item.condition}
+                <p className="text-xs font-medium text-primary uppercase tracking-wide">
+                  {item.category}
                 </p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-ink mt-1">{item.name}</h1>
+                <p className="text-sm text-muted mt-1">Condition: {item.condition}</p>
               </div>
               <Badge tone={getAvailabilityTone(availState)}>
                 {item.availability?.label || 'Free today'}
@@ -193,48 +215,76 @@ export default function ItemDetailPage() {
             </div>
 
             {item.description && (
-              <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+              <p className="text-sm text-ink whitespace-pre-line leading-relaxed">
                 {item.description}
               </p>
             )}
 
-            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-gray-100 text-sm">
-              <div>
-                <dt className="text-xs text-gray-500">Owner</dt>
-                <dd className="font-medium text-gray-900 mt-0.5">
-                  {item.ownerId?.name || 'Member'}{' '}
-                  <span className="text-xs text-gray-500 font-normal">
-                    {item.ownerTrust?.averageRating != null
-                      ? `★ ${item.ownerTrust.averageRating} (${item.ownerTrust.reviewCount})`
-                      : '(New)'}
-                  </span>
-                </dd>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-border text-sm">
+              <div className="flex items-center gap-3">
+                <Avatar name={item.ownerId?.name || 'Member'} />
+                <div className="min-w-0">
+                  <div className="text-xs text-muted">Owner</div>
+                  <div className="font-semibold text-ink truncate">
+                    {item.ownerId?.name || 'Member'}
+                  </div>
+                  <div className="inline-flex items-center gap-1 text-xs text-muted">
+                    {item.ownerTrust?.averageRating != null ? (
+                      <>
+                        <Star
+                          className="w-3 h-3 text-amber-500 fill-amber-500"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {item.ownerTrust.averageRating} ({item.ownerTrust.reviewCount})
+                        </span>
+                      </>
+                    ) : (
+                      <span>New member</span>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div>
-                <dt className="text-xs text-gray-500">Pickup Location</dt>
-                <dd className="font-medium text-gray-900 mt-0.5">
-                  {item.location || 'Not specified'}
-                </dd>
+
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="text-xs text-muted">Pickup Location</div>
+                  <div className="font-medium text-ink">
+                    {item.location || 'Not specified'}
+                  </div>
+                </div>
               </div>
-              <div>
-                <dt className="text-xs text-gray-500">Max Borrow Duration</dt>
-                <dd className="font-medium text-gray-900 mt-0.5">
-                  {item.maxDays} {item.maxDays === 1 ? 'day' : 'days'}
-                </dd>
+
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="text-xs text-muted">Max Borrow Duration</div>
+                  <div className="font-medium text-ink">
+                    {item.maxDays} {item.maxDays === 1 ? 'day' : 'days'}
+                  </div>
+                </div>
               </div>
-            </dl>
+            </div>
           </div>
         </Card>
 
-        <Card className="lg:col-span-1 p-5 space-y-4">
+        <Card id="action-panel" className="lg:col-span-1 p-6 space-y-4 lg:sticky lg:top-24">
           {isOwner ? (
             <div className="space-y-3">
-              <h2 className="font-semibold text-base text-gray-900">Manage Listing</h2>
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <ShieldCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+                <span>Your Listing</span>
+              </div>
+              <p className="text-xs text-muted">
+                Update availability notes, condition, or remove this listing from your community.
+              </p>
               <Link
                 to={`/items/${item._id}/edit`}
-                className="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                Edit Item
+                <Edit3 className="w-4 h-4" aria-hidden="true" />
+                <span>Edit Item</span>
               </Link>
               <Button
                 type="button"
@@ -242,161 +292,208 @@ export default function ItemDetailPage() {
                 onClick={() => setConfirmDeleteOpen(true)}
                 className="w-full"
               >
-                Remove Item
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>Remove Item</span>
+              </Button>
+            </div>
+          ) : queueEntry?.status === 'OFFERED' ? (
+            <div className="space-y-4">
+              <Badge tone="blue">Offer Active</Badge>
+              <h2 className="text-lg font-bold text-ink">It&apos;s your turn!</h2>
+              <p className="text-xs text-muted leading-relaxed">
+                This item is reserved for you in the queue. Open your Dashboard to pick dates and
+                confirm before the timer expires.
+              </p>
+              <Link
+                to="/dashboard"
+                className="w-full inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-full bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+              >
+                Respond in Dashboard
+              </Link>
+              <Button
+                type="button"
+                variant="dangerOutline"
+                loading={joiningQueue}
+                onClick={handleLeaveQueue}
+                className="w-full"
+              >
+                Leave queue
+              </Button>
+            </div>
+          ) : queueEntry ? (
+            <div className="space-y-4">
+              <Badge tone="amber">In Queue</Badge>
+              <h2 className="text-lg font-bold text-ink">
+                You are #{queueEntry.position || 1} in queue
+              </h2>
+              <p className="text-xs text-muted leading-relaxed">
+                We&apos;ll notify you on your Dashboard as soon as this item is returned.
+              </p>
+              <Link
+                to="/dashboard"
+                className="w-full inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-full bg-primary text-white text-sm font-medium hover:bg-primary-hover"
+              >
+                View in Dashboard
+              </Link>
+              <Button
+                type="button"
+                variant="dangerOutline"
+                loading={joiningQueue}
+                onClick={handleLeaveQueue}
+                className="w-full"
+              >
+                Leave queue
+              </Button>
+            </div>
+          ) : availState !== 'FREE' ? (
+            <div className="space-y-4">
+              <Badge tone={getAvailabilityTone(availState)}>
+                {item.availability?.label || 'Taken'}
+              </Badge>
+              <h2 className="text-lg font-bold text-ink">Currently Taken</h2>
+              <p className="text-xs text-muted leading-relaxed">
+                Join the waiting queue to get first priority when the current borrower returns it.
+              </p>
+              <Button
+                type="button"
+                variant="primary"
+                loading={joiningQueue}
+                onClick={handleJoinQueue}
+                className="w-full"
+              >
+                Join queue
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={addingToKit}
+                disabled={inKit}
+                onClick={handleAddToKit}
+                className="w-full"
+              >
+                {inKit ? 'In kit' : 'Add to kit'}
               </Button>
             </div>
           ) : (
-            <div className="space-y-4">
-              {queueEntry && (
-                <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 text-xs text-blue-900 space-y-1.5">
-                  <p className="font-medium">
-                    {queueEntry.status === 'OFFERED'
-                      ? "It's your turn! Go to Dashboard -> My queues to accept or decline."
-                      : `You are #${queueEntry.position || 1} in the waiting queue.`}
-                  </p>
-                  <div className="flex items-center justify-between pt-1">
-                    <Link to="/dashboard" className="font-semibold underline">
-                      View in Dashboard
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={joiningQueue}
-                      onClick={handleLeaveQueue}
-                      className="text-red-700 font-medium underline disabled:opacity-50"
-                    >
-                      {joiningQueue ? 'Leaving...' : 'Leave queue'}
-                    </button>
-                  </div>
-                </div>
-              )}
+            <form onSubmit={handleRequest} noValidate className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-bold text-lg text-ink">Request to Borrow</h2>
+                <Badge tone="green" showIcon={false}>
+                  Max {item.maxDays}d
+                </Badge>
+              </div>
 
-              {availState !== 'FREE' ? (
-                <div className="space-y-3">
-                  <h2 className="font-semibold text-base text-gray-900">Currently Taken</h2>
-                  <p className="text-xs text-gray-600">
-                    Join the waiting queue to get notified first when this item is returned.
-                  </p>
-                  {!queueEntry && (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      loading={joiningQueue}
-                      onClick={handleJoinQueue}
-                      className="w-full"
-                    >
-                      Join queue
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    loading={addingToKit}
-                    disabled={inKit}
-                    onClick={handleAddToKit}
-                    className="w-full"
-                  >
-                    {inKit ? 'In kit' : 'Add to kit'}
-                  </Button>
-                </div>
-              ) : (
-                <form onSubmit={handleRequest} noValidate className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-semibold text-base text-gray-900">Request to Borrow</h2>
-                    <span className="text-xs text-gray-500">Max {item.maxDays} days</span>
-                  </div>
+              <Input
+                id="req-start"
+                label="Start Date"
+                type="date"
+                required
+                min={today}
+                value={startDate}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setStartDate(val);
+                  if (endDate < val) setEndDate(val);
+                  setDateError('');
+                }}
+              />
 
-                  <div>
-                    <label
-                      htmlFor="req-start"
-                      className="block text-xs font-medium text-gray-700 mb-1"
-                    >
-                      Start Date
-                    </label>
-                    <input
-                      id="req-start"
-                      type="date"
-                      required
-                      min={today}
-                      value={startDate}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setStartDate(val);
-                        if (endDate < val) setEndDate(val);
-                        setDateError('');
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
-                  </div>
+              <div>
+                <Input
+                  id="req-end"
+                  label="End Date"
+                  type="date"
+                  required
+                  min={startDate || today}
+                  value={endDate}
+                  error={dateError}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setDateError('');
+                  }}
+                />
+                <p className="inline-flex items-center gap-1.5 text-xs text-muted mt-1.5">
+                  <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    Selected:{' '}
+                    <strong className={days > item.maxDays ? 'text-red-600' : 'text-ink'}>
+                      {days} {days === 1 ? 'day' : 'days'}
+                    </strong>{' '}
+                    (limit: {item.maxDays})
+                  </span>
+                </p>
+              </div>
 
-                  <div>
-                    <label
-                      htmlFor="req-end"
-                      className="block text-xs font-medium text-gray-700 mb-1"
-                    >
-                      End Date
-                    </label>
-                    <input
-                      id="req-end"
-                      type="date"
-                      required
-                      min={startDate || today}
-                      value={endDate}
-                      onChange={(e) => {
-                        setEndDate(e.target.value);
-                        setDateError('');
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
-                    <p className="text-xs text-gray-600 mt-1">
-                      Selected:{' '}
-                      <span
-                        className={`font-semibold ${
-                          days > item.maxDays ? 'text-red-600' : 'text-gray-900'
-                        }`}
-                      >
-                        {days} {days === 1 ? 'day' : 'days'}
-                      </span>{' '}
-                      (limit: {item.maxDays})
-                    </p>
-                    {dateError && <p className="text-xs text-red-600 mt-1">{dateError}</p>}
-                  </div>
+              <Textarea
+                id="req-message"
+                label="Message (optional)"
+                rows={2}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Pickup time or purpose..."
+              />
 
-                  <div>
-                    <label
-                      htmlFor="req-message"
-                      className="block text-xs font-medium text-gray-700 mb-1"
-                    >
-                      Message (optional)
-                    </label>
-                    <textarea
-                      id="req-message"
-                      rows={2}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Pickup time or purpose..."
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
-                  </div>
-
-                  <Button type="submit" loading={requesting} className="w-full">
-                    Request
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    loading={addingToKit}
-                    disabled={inKit}
-                    onClick={handleAddToKit}
-                    className="w-full"
-                  >
-                    {inKit ? 'In kit' : 'Add to kit'}
-                  </Button>
-                </form>
-              )}
-            </div>
+              <Button type="submit" loading={requesting} className="w-full">
+                Request
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={addingToKit}
+                disabled={inKit}
+                onClick={handleAddToKit}
+                className="w-full"
+              >
+                {inKit ? (
+                  <>
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    <span>In kit</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Add to kit</span>
+                  </>
+                )}
+              </Button>
+            </form>
           )}
         </Card>
       </div>
+
+      {!isOwner && (
+        <div className="md:hidden fixed bottom-[54px] inset-x-0 z-30 bg-surface border-t border-border px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-ink truncate">{item.name}</div>
+            <div className="text-[11px] text-muted">{item.availability?.label || 'Free today'}</div>
+          </div>
+          {queueEntry ? (
+            <Link
+              to="/dashboard"
+              className="px-4 py-2 min-h-[40px] inline-flex items-center rounded-full bg-primary text-white text-xs font-medium shrink-0"
+            >
+              {queueEntry.status === 'OFFERED' ? 'Respond' : `Queue #${queueEntry.position || 1}`}
+            </Link>
+          ) : availState !== 'FREE' ? (
+            <Button
+              type="button"
+              size="sm"
+              loading={joiningQueue}
+              onClick={handleJoinQueue}
+              className="shrink-0"
+            >
+              Join queue
+            </Button>
+          ) : (
+            <a
+              href="#action-panel"
+              className="px-4 py-2 min-h-[40px] inline-flex items-center rounded-full bg-primary text-white text-xs font-medium shrink-0"
+            >
+              Request
+            </a>
+          )}
+        </div>
+      )}
 
       <Modal
         open={confirmDeleteOpen}

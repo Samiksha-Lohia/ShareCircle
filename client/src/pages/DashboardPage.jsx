@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Calendar,
+  Check,
+  Clock,
+  Mail,
+  Phone,
+  Plus,
+  ShieldAlert,
+  Star,
+} from 'lucide-react';
 import api, { getErrorMessage } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { getInclusiveDays, getTodayIST } from '../utils/date.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Badge, { getAvailabilityTone, getStatusTone } from '../components/ui/Badge.jsx';
+import Avatar from '../components/ui/Avatar.jsx';
+import Input from '../components/ui/Input.jsx';
+import Select from '../components/ui/Select.jsx';
+import PageHeader from '../components/ui/PageHeader.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { ListSkeleton } from '../components/ui/Skeleton.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -34,43 +49,65 @@ function formatCountdown(expiresAt, nowMs) {
   return `${mins}:${secs}`;
 }
 
-function LoanProgress({ status, isOverdue }) {
-  if (status === 'REJECTED' || status === 'CANCELLED') {
-    return null;
-  }
+function LoanStepper({ status, isOverdue }) {
+  if (status === 'REJECTED' || status === 'CANCELLED') return null;
   const activeIdx = STEP_INDEX[status];
   if (activeIdx === undefined && status !== 'DISPUTED') return null;
+  const isAlert = status === 'DISPUTED' || isOverdue;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1">
-      {PROGRESS_STEPS.map((step, idx) => {
-        const isCurrent = status === step.key;
-        const isDone = activeIdx !== undefined && idx < activeIdx;
-        const toneClass =
-          status === 'DISPUTED' || (isOverdue && isCurrent)
-            ? isCurrent
-              ? 'text-red-700 font-semibold'
-              : 'text-gray-400'
-            : isCurrent
-              ? 'text-teal-700 font-semibold'
-              : isDone
-                ? 'text-gray-800 font-medium'
-                : 'text-gray-400';
+    <div className="pt-2 pb-1">
+      <div className="flex items-center justify-between gap-1">
+        {PROGRESS_STEPS.map((step, idx) => {
+          const isDone = activeIdx !== undefined && idx < activeIdx;
+          const isCurrent = status === step.key;
 
-        return (
-          <span key={step.key} className="inline-flex items-center gap-1.5">
-            <span className={toneClass}>{step.label}</span>
-            {idx < PROGRESS_STEPS.length - 1 && (
-              <span className="text-gray-300" aria-hidden="true">
-                &rsaquo;
-              </span>
-            )}
-          </span>
-        );
-      })}
-      {status === 'DISPUTED' && (
-        <span className="text-red-700 font-semibold ml-1">(Disputed)</span>
-      )}
+          return (
+            <div key={step.key} className="flex-1 flex items-center last:flex-none">
+              <div className="flex flex-col items-center gap-1 min-w-[44px]">
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold border transition-colors ${
+                    isAlert && isCurrent
+                      ? 'bg-red-600 text-white border-red-600'
+                      : isDone || (status === 'COMPLETED' && isCurrent)
+                        ? 'bg-primary text-white border-primary'
+                        : isCurrent
+                          ? 'bg-primary-soft text-primary border-primary'
+                          : 'bg-stone-100 text-stone-400 border-border'
+                  }`}
+                >
+                  {isDone || (status === 'COMPLETED' && isCurrent) ? (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    idx + 1
+                  )}
+                </span>
+                <span
+                  className={`text-[10px] sm:text-[11px] text-center leading-tight ${
+                    isAlert && isCurrent
+                      ? 'text-red-700 font-semibold'
+                      : isCurrent
+                        ? 'text-primary font-semibold'
+                        : isDone
+                          ? 'text-ink font-medium'
+                          : 'text-stone-400'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+              {idx < PROGRESS_STEPS.length - 1 && (
+                <div
+                  className={`flex-1 h-0.5 mx-1 -mt-4 ${
+                    activeIdx !== undefined && idx < activeIdx ? 'bg-primary' : 'bg-stone-200'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -231,6 +268,7 @@ export default function DashboardPage() {
     const otherParty = role === 'owner' ? req.borrowerId : req.ownerId;
     const days = getInclusiveDays(req.startDate, req.endDate);
     const isBusy = busyId === req._id;
+    const isAlert = req.isOverdue || req.status === 'DISPUTED';
 
     const actions = [];
     if (role === 'owner') {
@@ -309,64 +347,91 @@ export default function DashboardPage() {
     return (
       <Card
         key={req._id}
-        className={`p-4 space-y-2.5 ${req.isOverdue ? 'border-red-300 bg-red-50/60' : ''}`}
+        className={`p-5 space-y-3.5 ${
+          isAlert ? 'border-red-300 bg-red-50/50 ring-1 ring-red-200' : ''
+        }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            {req.itemId ? (
-              <Link
-                to={`/items/${req.itemId._id}`}
-                className="font-semibold text-base text-gray-900 hover:text-teal-700"
-              >
-                {req.itemId.name}
-              </Link>
-            ) : (
-              <span className="font-semibold text-base text-gray-900">Item</span>
-            )}
-            <p className="text-xs text-gray-600 mt-0.5">
-              {req.startDate} to {req.endDate} ({days} {days === 1 ? 'day' : 'days'}) &middot;{' '}
-              {role === 'owner' ? 'Borrower' : 'Owner'}: {otherParty?.name || 'Member'}
-            </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <Avatar name={otherParty?.name || 'Member'} />
+            <div className="min-w-0">
+              {req.itemId ? (
+                <Link
+                  to={`/items/${req.itemId._id}`}
+                  className="font-bold text-base text-ink hover:text-primary transition-colors"
+                >
+                  {req.itemId.name}
+                </Link>
+              ) : (
+                <span className="font-bold text-base text-ink">Item</span>
+              )}
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted mt-0.5">
+                <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {req.startDate} to {req.endDate} ({days} {days === 1 ? 'day' : 'days'})
+                </span>
+                <span>&middot;</span>
+                <span>
+                  {role === 'owner' ? 'Borrower' : 'Owner'}:{' '}
+                  <strong className="text-ink">{otherParty?.name || 'Member'}</strong>
+                </span>
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {req.isOverdue && <Badge tone="red">OVERDUE</Badge>}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {req.isOverdue && (
+              <Badge tone="red" icon={AlertTriangle}>
+                OVERDUE
+              </Badge>
+            )}
             <Badge tone={getStatusTone(req.status, req.isOverdue)}>{req.status}</Badge>
           </div>
         </div>
 
-        <LoanProgress status={req.status} isOverdue={req.isOverdue} />
+        <LoanStepper status={req.status} isOverdue={req.isOverdue} />
 
         {req.message && (
-          <p className="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+          <p className="text-xs text-ink bg-stone-50 p-3 rounded-xl border border-border">
             &ldquo;{req.message}&rdquo;
           </p>
         )}
 
         {(otherParty?.phone || otherParty?.email) && (
-          <p className="text-xs text-gray-700 break-all">
-            Contact: <span className="font-medium">{otherParty.phone}</span> &middot;{' '}
-            <span className="font-medium">{otherParty.email}</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-ink bg-primary-soft/40 px-3.5 py-2 rounded-xl border border-teal-200">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Phone className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              {otherParty.phone}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium break-all">
+              <Mail className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              {otherParty.email}
+            </span>
+          </div>
         )}
 
         {role === 'owner' && req.borrowerTrust && (
-          <p className="text-xs text-gray-600">
-            Borrower trust:{' '}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>Borrower trust:</span>
             {req.borrowerTrust.isNew ? (
-              <span className="font-medium">New</span>
+              <span className="px-2 py-0.5 rounded-full bg-stone-100 text-ink font-medium">
+                New
+              </span>
             ) : (
-              <span className="font-medium">
-                {req.borrowerTrust.averageRating != null
-                  ? `★ ${req.borrowerTrust.averageRating}`
-                  : 'No ratings'}{' '}
-                &middot; {req.borrowerTrust.completedLoans} loans
-                {req.borrowerTrust.onTimeReturnPct != null
-                  ? ` · ${req.borrowerTrust.onTimeReturnPct}% on-time`
-                  : ''}
+              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                {req.borrowerTrust.averageRating != null && (
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
+                    {req.borrowerTrust.averageRating}
+                  </span>
+                )}
+                <span>&middot; {req.borrowerTrust.completedLoans} loans</span>
+                {req.borrowerTrust.onTimeReturnPct != null && (
+                  <span>&middot; {req.borrowerTrust.onTimeReturnPct}% on-time</span>
+                )}
               </span>
             )}
-          </p>
+          </div>
         )}
 
         {(actions.length > 0 || (req.status === 'COMPLETED' && !req.hasReviewed)) && (
@@ -406,43 +471,40 @@ export default function DashboardPage() {
         )}
 
         {req.status === 'COMPLETED' && req.hasReviewed && (
-          <p className="text-xs text-green-700 font-medium">Review submitted</p>
+          <p className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Review submitted</span>
+          </p>
         )}
 
         {reviewingId === req._id && (
           <form
             onSubmit={(e) => handleReviewSubmit(e, req._id)}
-            className="pt-3 border-t border-gray-100 space-y-2.5"
+            className="pt-3 border-t border-border space-y-3"
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <label htmlFor={`stars-${req._id}`} className="text-xs font-medium text-gray-700">
-                Rating
-              </label>
-              <select
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Select
                 id={`stars-${req._id}`}
+                label="Rating"
                 value={reviewStars}
                 onChange={(e) => setReviewStars(Number(e.target.value))}
-                className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
               >
                 {[5, 4, 3, 2, 1].map((s) => (
                   <option key={s} value={s}>
                     {s} {s === 1 ? 'star' : 'stars'}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor={`comment-${req._id}`} className="sr-only">
-                Review comment
-              </label>
-              <input
-                id={`comment-${req._id}`}
-                type="text"
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Optional comment..."
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
+              </Select>
+              <div className="sm:col-span-2">
+                <Input
+                  id={`comment-${req._id}`}
+                  label="Comment (optional)"
+                  type="text"
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="How did the handoff go?"
+                />
+              </div>
             </div>
             <Button type="submit" size="sm" loading={isBusy}>
               Submit Review
@@ -454,38 +516,48 @@ export default function DashboardPage() {
   };
 
   const tabs = [
-    { key: 'incoming', label: 'Incoming requests', count: incoming.length },
-    { key: 'borrowings', label: 'My borrowings', count: borrowings.length },
+    { key: 'incoming', label: 'Incoming', count: incoming.length },
+    { key: 'borrowings', label: 'Borrowings', count: borrowings.length },
     { key: 'items', label: 'My items', count: myItems.length },
-    { key: 'queues', label: 'My queues', count: myQueues.length },
+    { key: 'queues', label: 'Queues', count: myQueues.length },
   ];
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+    <div className="space-y-6">
+      <PageHeader
+        title="Dashboard"
+        subtitle="Track your lending requests, active borrows, listed items, and queue turns."
+      />
 
-      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 ${
-              tab === t.key
-                ? 'bg-teal-700 text-white'
-                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            {t.label}{' '}
-            <span
-              className={`ml-1 text-xs ${
-                tab === t.key ? 'text-teal-100' : 'text-gray-500'
+      <div
+        className="inline-flex flex-wrap gap-1.5 p-1.5 bg-stone-100 rounded-2xl border border-border"
+        role="tablist"
+        aria-label="Dashboard sections"
+      >
+        {tabs.map((t) => {
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.key)}
+              className={`inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                active ? 'bg-surface text-ink border border-border' : 'text-muted hover:text-ink'
               }`}
             >
-              ({t.count})
-            </span>
-          </button>
-        ))}
+              <span>{t.label}</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                  active ? 'bg-primary text-white' : 'bg-stone-200 text-stone-700'
+                }`}
+              >
+                {t.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {loading ? (
@@ -494,11 +566,11 @@ export default function DashboardPage() {
         incoming.length === 0 ? (
           <EmptyState
             message="No incoming borrow requests yet."
-            actionLabel="Add an item to lend"
+            actionLabel="Lend an item"
             actionTo="/items/new"
           />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {incoming.map((req) => renderRequestRow(req, 'owner'))}
           </div>
         )
@@ -510,18 +582,19 @@ export default function DashboardPage() {
             actionTo="/browse"
           />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {borrowings.map((req) => renderRequestRow(req, 'borrower'))}
           </div>
         )
       ) : tab === 'items' ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="flex justify-end">
             <Link
               to="/items/new"
-              className="px-4 py-2 bg-teal-700 text-white rounded-lg text-sm font-medium hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
             >
-              + Add Item
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Add Item</span>
             </Link>
           </div>
           {myItems.length === 0 ? (
@@ -531,7 +604,7 @@ export default function DashboardPage() {
               actionTo="/items/new"
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {myItems.map((item) => (
                 <Card
                   key={item._id}
@@ -540,21 +613,21 @@ export default function DashboardPage() {
                   <div>
                     <Link
                       to={`/items/${item._id}`}
-                      className="font-semibold text-gray-900 hover:text-teal-700"
+                      className="font-bold text-ink hover:text-primary"
                     >
                       {item.name}
                     </Link>
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {item.category} &middot; {item.condition}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <Badge tone={getAvailabilityTone(item.availability?.state)}>
                       {item.availability?.label || 'Free today'}
                     </Badge>
                     <Link
                       to={`/items/${item._id}/edit`}
-                      className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      className="px-4 py-2 min-h-[38px] inline-flex items-center rounded-full border border-border bg-surface text-xs font-medium text-ink hover:bg-stone-100"
                     >
                       Edit
                     </Link>
@@ -571,44 +644,58 @@ export default function DashboardPage() {
           actionTo="/browse"
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {myQueues.map((entry) => {
             const isBusy = busyId === entry._id;
             const isAccepting = acceptingId === entry._id;
             const item = entry.itemId;
 
             return (
-              <Card key={entry._id} className="p-4 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+              <Card
+                key={entry._id}
+                className={`p-5 space-y-4 ${
+                  entry.status === 'OFFERED' ? 'border-sky-300 bg-sky-50/40' : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     {item ? (
                       <Link
                         to={`/items/${item._id}`}
-                        className="font-semibold text-gray-900 hover:text-teal-700"
+                        className="font-bold text-base text-ink hover:text-primary"
                       >
                         {item.name}
                       </Link>
                     ) : (
-                      <span className="font-semibold text-gray-900">Item</span>
+                      <span className="font-bold text-base text-ink">Item</span>
                     )}
                     {entry.status === 'WAITING' && entry.position && (
-                      <p className="text-xs text-gray-700 mt-0.5 font-medium">
-                        You are #{entry.position} in queue
-                      </p>
-                    )}
-                    {entry.status === 'OFFERED' && (
-                      <p className="text-xs text-blue-800 mt-0.5 font-medium">
-                        It&apos;s your turn! Expires in{' '}
-                        {formatCountdown(entry.offerExpiresAt, nowMs)}
+                      <p className="text-xs text-muted mt-1 font-medium">
+                        You are <strong className="text-ink">#{entry.position}</strong> in queue
                       </p>
                     )}
                     {entry.reason && (
-                      <p className="text-xs text-red-700 mt-0.5">{entry.reason}</p>
+                      <p className="inline-flex items-center gap-1.5 text-xs text-red-700 mt-1">
+                        <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{entry.reason}</span>
+                      </p>
                     )}
                   </div>
 
                   <Badge tone={getStatusTone(entry.status)}>{entry.status}</Badge>
                 </div>
+
+                {entry.status === 'OFFERED' && (
+                  <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex items-center gap-2 text-sm font-semibold text-sky-950">
+                      <Clock className="w-4 h-4 text-sky-700" aria-hidden="true" />
+                      <span>It&apos;s your turn! Respond before the offer expires.</span>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-surface border border-sky-300 font-mono text-sm font-bold text-sky-900">
+                      {formatCountdown(entry.offerExpiresAt, nowMs)}
+                    </span>
+                  </div>
+                )}
 
                 {entry.isOpen && (
                   <div className="flex flex-wrap gap-2">
@@ -658,64 +745,40 @@ export default function DashboardPage() {
                 {isAccepting && entry.status === 'OFFERED' && (
                   <form
                     onSubmit={(e) => handleAcceptSubmit(e, entry._id)}
-                    className="pt-3 border-t border-gray-100 space-y-3"
+                    className="pt-3 border-t border-border space-y-3"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor={`acc-start-${entry._id}`}
-                          className="block text-xs font-medium text-gray-700 mb-1"
-                        >
-                          Start Date
-                        </label>
-                        <input
-                          id={`acc-start-${entry._id}`}
-                          type="date"
-                          required
-                          min={today}
-                          value={acceptStart}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setAcceptStart(val);
-                            if (acceptEnd < val) setAcceptEnd(val);
-                          }}
-                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`acc-end-${entry._id}`}
-                          className="block text-xs font-medium text-gray-700 mb-1"
-                        >
-                          End Date
-                        </label>
-                        <input
-                          id={`acc-end-${entry._id}`}
-                          type="date"
-                          required
-                          min={acceptStart || today}
-                          value={acceptEnd}
-                          onChange={(e) => setAcceptEnd(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`acc-msg-${entry._id}`}
-                        className="block text-xs font-medium text-gray-700 mb-1"
-                      >
-                        Message (optional)
-                      </label>
-                      <input
-                        id={`acc-msg-${entry._id}`}
-                        type="text"
-                        value={acceptMessage}
-                        onChange={(e) => setAcceptMessage(e.target.value)}
-                        placeholder="Pickup details..."
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      <Input
+                        id={`acc-start-${entry._id}`}
+                        label="Start Date"
+                        type="date"
+                        required
+                        min={today}
+                        value={acceptStart}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAcceptStart(val);
+                          if (acceptEnd < val) setAcceptEnd(val);
+                        }}
+                      />
+                      <Input
+                        id={`acc-end-${entry._id}`}
+                        label="End Date"
+                        type="date"
+                        required
+                        min={acceptStart || today}
+                        value={acceptEnd}
+                        onChange={(e) => setAcceptEnd(e.target.value)}
                       />
                     </div>
+                    <Input
+                      id={`acc-msg-${entry._id}`}
+                      label="Message (optional)"
+                      type="text"
+                      value={acceptMessage}
+                      onChange={(e) => setAcceptMessage(e.target.value)}
+                      placeholder="Pickup details..."
+                    />
                     <Button type="submit" size="sm" loading={isBusy}>
                       Confirm &amp; Send Request
                     </Button>
