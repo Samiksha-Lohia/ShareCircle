@@ -1,10 +1,9 @@
 # ShareCircle
 
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google_Gemini-%40google%2Fgenai-4285F4?style=flat-square&logo=google&logoColor=white)
 
 A community-scoped peer-to-peer lending and borrowing web application for college hostels and housing societies.
@@ -54,14 +53,14 @@ In college hostels and housing societies, residents frequently need items for ju
 
 ```mermaid
 flowchart TB
-    subgraph Client["React + Vite Client (Port 5173)"]
+    subgraph Client["React Client (Port 5173)"]
         UI["Pages: Browse, ItemDetail, ItemForm, Kit, Dashboard, Profile"]
         CTX["Contexts: AuthContext, CartContext, ToastContext"]
-        AX["Axios Client (/api withCredentials)"]
-        UI --> CTX --> AX
+        API_CLIENT["API Client (/api withCredentials)"]
+        UI --> CTX --> API_CLIENT
     end
 
-    subgraph Server["Express API Server (Port 5000)"]
+    subgraph Server["Node.js + Express API Server (Port 5000)"]
         MW["requireAuth Middleware (JWT httpOnly Cookie)"]
         RT["Thin Routes: auth, items, requests, cart, queues, reviews, ai"]
         SVC["Service Layer: auth, item, request, cart, queue, review, trust, ai"]
@@ -71,12 +70,12 @@ flowchart TB
         CRON --> SVC
     end
 
-    subgraph External["External Services"]
+    subgraph External["Database & AI"]
         DB[("MongoDB (Mongoose)")]
         AI["Google Gemini API (@google/genai)"]
     end
 
-    AX -- "Vite Proxy (/api -> localhost:5000)" --> MW
+    API_CLIENT -- "HTTP /api" --> MW
     SVC --> DB
     SVC -- "Structured JSON (10s timeout)" --> AI
 ```
@@ -250,14 +249,11 @@ erDiagram
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | React 19 + Vite 6 | Fast SPA with Vite `/api` proxy to port `5000` |
-| **Routing & HTTP** | React Router 7 + Axios | Client-side protected routes and `withCredentials` API calls |
-| **Styling & Icons** | Tailwind CSS 4 + `lucide-react` | Custom `@theme` design tokens (`#0F766E` teal, `#FAF8F4` warm off-white, Bricolage Grotesque & Inter) and crisp SVG icons |
-| **Backend** | Node.js + Express 4 | REST API with thin routes, service layer, and centralized error handling |
-| **Database** | MongoDB + Mongoose 8 | Schema validation, partial unique indexes, and atomic `findOneAndUpdate` |
+| **Database** | MongoDB + Mongoose | Schema validation, partial unique indexes, and atomic `findOneAndUpdate` |
+| **Backend** | Node.js + Express | REST API with thin routes, service layer, and centralized error handling |
+| **Frontend** | React | Component-based SPA with Context API state management |
 | **Auth** | `jsonwebtoken` + `bcryptjs` | Password hashing and JWT stored in `httpOnly` cookies |
 | **AI** | `@google/genai` | Structured JSON output for Smart Kit Builder and Listing Autofill |
-| **Dev Tooling** | `concurrently` | Runs server (`node --watch`) and client (`vite`) together via `npm run dev` |
 
 ---
 
@@ -269,19 +265,13 @@ erDiagram
 ├── client/
 │   ├── index.html
 │   ├── package.json
-│   ├── vite.config.js            # Vite + Tailwind v4 + /api proxy -> :5000
 │   └── src/
-│       ├── api/client.js         # Axios instance & error extractor
-│       ├── components/
-│       │   ├── ui/               # Avatar, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Skeleton, Textarea
-│       │   ├── ItemImage.jsx     # Image with broken/missing placeholder
-│       │   ├── Navbar.jsx        # Desktop header + mobile bottom tab bar + Kit badge
-│       │   └── ProtectedRoute.jsx
+│       ├── api/client.js         # API client & error extractor
+│       ├── components/           # Navbar, ProtectedRoute, ItemImage, reusable UI components
 │       ├── context/              # AuthContext, CartContext, ToastContext
 │       ├── pages/                # Browse, Dashboard, ItemDetail, ItemForm, Kit, Login, Profile, Signup
 │       ├── utils/                # constants.js, date.js (Asia/Kolkata)
 │       ├── App.jsx
-│       ├── index.css
 │       └── main.jsx
 └── server/
     ├── .env.example              # Environment variable template
